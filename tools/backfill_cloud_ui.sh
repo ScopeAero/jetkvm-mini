@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Build the self-hosted cloud UI files of tools/build_cloud_ui.sh for
-# released versions, from a git archive of each release/<version> tag, and
-# with --upload attach them to the GitHub release of each version.
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Build the cloud UI of one version for a self-hosted cloud, which serves it
-# at /v/<version>-mini/ and answers its API calls on the same address:
+# A self-hosted cloud downloads these files from the GitHub release of
+# release/<version>, checks the tarball with the .sha256 file and serves the
+# build at /v/<version>-mini/, so their names and layout are its contract:
 #
-#   <out-dir>/jetkvm-cloud-ui-<version>-mini.tar.gz         build at the root
-#   <out-dir>/jetkvm-cloud-ui-<version>-mini.tar.gz.sha256
-#
-# A self-hosted cloud downloads both from the GitHub release of
-# release/<version> and checks the first with the second.
+#   jetkvm-cloud-ui-<version>-mini.tar.gz         build at the root
+#   jetkvm-cloud-ui-<version>-mini.tar.gz.sha256  sha256sum line
 set -euo pipefail
 
 source_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
