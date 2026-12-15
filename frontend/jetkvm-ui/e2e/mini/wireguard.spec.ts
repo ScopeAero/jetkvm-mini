@@ -7,10 +7,6 @@ import {
   startServer,
 } from "../../../../tools/combined_load/runner/wireguard.mjs";
 
-// The WireGuard settings page against a real server on this machine. What the
-// tunnel carries and how it recovers is tested without the page, in
-// tools/integration/tests/wireguard.test.mjs.
-
 interface Server {
   conf: string;
   address: string;

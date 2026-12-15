@@ -1,6 +1,3 @@
-/* The WireGuard settings and their worker behind the JSON-RPC methods that the
- * web interface calls, with an NVS in memory. The tunnel is a fake here;
- * test_wireguard_tunnel.c has the real one. */
 #include <assert.h>
 #include <setjmp.h>
 #include <stdio.h>
@@ -25,8 +22,6 @@
 #define SERVER_KEY "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg="
 #define OTHER_KEY "TrMvSoP4jYQlY6RIzBgbssQqY3vxI2Pi+y71lOWWXX0="
 #define PRESHARED_KEY "FpCyhws9cxwWoV4xELtfJvjJN+zQVRPISllRWgeopVE="
-
-/* ---- NVS ---------------------------------------------------------------- */
 
 static struct {
     uint8_t blob[8192];
@@ -61,8 +56,6 @@ esp_err_t nvs_get_blob(nvs_handle_t handle, const char *key, void *value, size_t
     *size = nvs.size;
     return ESP_OK;
 }
-
-/* ---- One thread: the worker runs when the test lets it ------------------ */
 
 static int64_t clock_ms = 5000;
 static time_t wall_clock;
@@ -122,8 +115,6 @@ static void run_worker(const step_t *script)
     run_until_ms = clock_ms + steps->after_ms;
     if (!setjmp(paused)) worker(NULL);
 }
-
-/* ---- Tunnel and resolver ------------------------------------------------ */
 
 static struct {
     bool running, refuses;
@@ -202,8 +193,6 @@ static void dns_answers(const char *text)
     if (text) assert(ip4addr_aton(text, ip_2_ip4(&address)));
     dns.found(dns.name, text ? &address : NULL, dns.arg);
 }
-
-/* ---- RPC ---------------------------------------------------------------- */
 
 static bool tailscale_on;
 static bool tailscale_config(jetkvm_tailscale_config_t *config, void *ctx)
@@ -308,8 +297,6 @@ static bool unanswered(void)
     return set;
 }
 
-/* ---- Tests -------------------------------------------------------------- */
-
 #define CONF "\xef\xbb\xbf# Home VPN\r\n[Interface]\r\nPrivateKey = " PRIVATE_KEY "\r\n" \
     "Address = fd00::5/64, 10.8.0.5/24\r\nDNS = 10.8.0.1\r\nMTU = 1380\r\n" \
     "PostUp = iptables -A FORWARD -i %i -j ACCEPT\r\n\r\n" \
@@ -396,8 +383,6 @@ static void turn_off(void)
                         enabled(result("getWireguardSettings", NULL), false)));
 }
 
-/* The first look-up fails, the second finds the server, and the server
- * answers. Later the session ends and the name has a new address. */
 static void lookup_fails(void)
 {
     assert(tunnel.running && dns.lookups == 1 && !strcmp(dns.name, "vpn.example.com"));
@@ -445,7 +430,6 @@ static void followed(void)
 {
     assert(status_is("endpoint", "203.0.113.77:51820") && unanswered());
 }
-/* What the resolver still holds when the tunnel that asked is gone. */
 static struct {
     dns_found_callback found;
     void *arg;
@@ -457,7 +441,6 @@ static void saved_again(void)
     earlier.arg = dns.arg;
     assert(ip4addr_aton("192.0.2.1", ip_2_ip4(&earlier.answer)));
     tunnel.connects = 0;
-    /* The page saves what it read, with masks in place of the keys. */
     cJSON_Delete(result("setWireguardSettings",
                         enabled(result("getWireguardSettings", NULL), true)));
     cJSON *status = result("getWireguardStatus", NULL);
@@ -538,7 +521,6 @@ static void test_masks(void)
     cJSON *peer = cJSON_GetObjectItem(settings, "peers")->child;
     assert(!strcmp(text_of(settings, "private_key"), JETKVM_WIREGUARD_SECRET_MASK) &&
            !strcmp(text_of(peer, "preshared_key"), JETKVM_WIREGUARD_SECRET_MASK));
-    /* The stored preshared key belongs to one peer and goes to no other. */
     cJSON_ReplaceItemInObject(peer, "public_key", cJSON_CreateString(OTHER_KEY));
     assert(refused("setWireguardSettings", with("settings", settings), "enter the preshared key"));
 }
@@ -568,7 +550,6 @@ static void test_one_vpn_at_a_time(void)
     tailscale_on = true;
     assert(refused("setWireguardSettings",
                    enabled(result("getWireguardSettings", NULL), true), "Turn off Tailscale first"));
-    /* An imported file can be stored while Tailscale is on. */
     turn_off();
     tailscale_on = false;
     cJSON_Delete(result("setWireguardSettings",
@@ -593,7 +574,6 @@ int main(int argc, char **argv)
     jetkvm_tailscale_context_t tailscale = {.get_status = tailscale_status,
         .get_config = tailscale_config, .set_config = tailscale_set};
     jetkvm_control_set_default_tailscale_context(&tailscale);
-    /* A blob that another version or a fault left: WireGuard starts empty. */
     if (argc > 1) {
         nvs.size = 100;
         memset(nvs.blob, 0xff, nvs.size);

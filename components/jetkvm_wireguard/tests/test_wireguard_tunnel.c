@@ -1,6 +1,3 @@
-/* The production tunnel against two servers, each a WireGuard device of the
- * library with keys of its own, over lwIP and ESP-IDF's routing hook. Only the
- * network between them is simulated. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -201,7 +198,6 @@ static void start_server(size_t index, const char *device_key, const uint8_t *pr
     assert(wireguardif_add_peer(netif, &peer, &added) == ERR_OK);
 }
 
-/* A host behind the server sends to a UDP port of the device. */
 static void host_sends(size_t server, const char *source, const char *destination)
 {
     struct netif *netif = &servers[server].netif;
@@ -319,18 +315,13 @@ int main(void)
     connect(1);
     assert(has_session(0) && has_session(1));
 
-    /* A socket without an address of its own, as the one of WebRTC, answers
-     * through the tunnel: a host in the VPN's network and one behind it. */
     assert(answered_through(0, "10.8.0.2"));
     assert(answered_through(0, "172.20.1.7"));
-    /* The narrower range decides between the peers. */
     assert(answered_through(1, "10.8.0.9"));
     assert(answered_through(0, "10.8.0.2"));
 
     assert(answered_on_lan("192.168.1.10") && !answered_on_lan("10.8.0.5"));
 
-    /* All else keeps its way: the device starts nothing into the VPN, and a
-     * packet from a public address does not change the route to it. */
     assert(device_sends_to_lan(socket, "10.8.0.77"));
     assert(device_sends_to_lan(socket, "1.1.1.1"));
     host_sends(0, "8.8.8.8", "10.8.0.5");
@@ -340,8 +331,6 @@ int main(void)
     host_sends(0, servers[0].endpoint, "10.8.0.5");
     assert(answered_through(0, "10.8.0.2"));
 
-    /* The tunnel gives the device only what is for its address in the VPN,
-     * from the addresses that the peer may use. */
     unsigned received = echoed;
     host_sends(0, "10.8.0.2", "192.168.1.10");
     host_sends(0, "10.8.0.2", "10.8.0.255");
@@ -355,12 +344,10 @@ int main(void)
     assert(state.tx_bytes == servers[0].data_bytes_in && state.rx_bytes == servers[0].data_bytes_out);
     assert(state.rx_bytes > 0 && servers[0].device_port == wireguard_tunnel_port());
 
-    /* The route to a host ends when the host has been silent. */
     assert(!device_sends_to_lan(socket, "10.8.0.2"));
     clock_ms += 181000;
     assert(device_sends_to_lan(socket, "10.8.0.2"));
 
-    /* A new tunnel after a stop: own port, no route from the earlier one. */
     connect(0);
     assert(answered_through(0, "10.8.0.2"));
     wireguard_tunnel_stop();
@@ -373,7 +360,6 @@ int main(void)
     clock_ms += 1000;
     connect(0);
     assert(servers[0].device_port == 41000 && answered_through(0, "10.8.0.2"));
-    /* A port that is in use is an error, and leaves nothing behind. */
     wireguard_tunnel_stop();
     config.listen_port = ECHO_PORT;
     assert(!wireguard_tunnel_start(&config, on_datagram) && !wireguard_tunnel_address(own));

@@ -81,8 +81,6 @@ test('a browser in the VPN gets the page, the calls and the video through the tu
   await importConfig(mini, vpn.conf);
   await whenConnected(mini, 30);
   assert.equal(await tunnelHttp(vpn.address, 10_000), 200);
-  // The config sends 0.0.0.0/0 into the VPN, and the server forwards nothing.
-  // The session on the local network and the Mini's own way out still work.
   assert.equal(await mini.http('/device/status'), 200);
 
   const page = await mini.page.context().browser().newPage({ ignoreHTTPSErrors: true });
@@ -121,7 +119,6 @@ test('the tunnel comes back after a restart of the Mini and closes when WireGuar
     await store(mini, { ...stored, enabled: false });
     await until(() => status(mini), now => !now.up, 10);
     assert.notEqual(await tunnelHttp(vpn.address, 3000), 200, `round ${round}: no answer while it is off`);
-    // The settings carry masks in place of the keys, as the page sends them.
     await store(mini, { ...stored, enabled: true });
     await whenConnected(mini, 30);
     assert.equal(await tunnelHttp(vpn.address, 10_000), 200, `round ${round}: the stored keys still connect`);

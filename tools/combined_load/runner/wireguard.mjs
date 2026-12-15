@@ -12,7 +12,6 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'wireguard_peer');
 const isRoot = () => process.getuid?.() === 0;
 
-/** Why this machine cannot be the WireGuard server of a test, or null. */
 export function serverRefusal() {
   if (process.platform !== 'linux') return 'the WireGuard server of the tests needs Linux';
   try {
@@ -110,7 +109,6 @@ export const RECENT_HANDSHAKE_SECONDS = 180;
 export const connected = status => Boolean(status?.up) &&
   status.peers.some(peer => peer.secondsSinceHandshake < RECENT_HANDSHAKE_SECONDS);
 
-/** Stores a config file and turns WireGuard on, as the page does. */
 export async function useConfig(rpc, conf) {
   const { ipv6_left_out: _, ...settings } = await rpc('parseWireguardConfig', { text: conf });
   await rpc('setWireguardSettings', { settings: { ...settings, enabled: true } });

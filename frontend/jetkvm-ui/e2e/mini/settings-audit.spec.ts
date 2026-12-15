@@ -78,7 +78,6 @@ const OS_SERVICES_RPCS: Record<string, string[]> = {
 const TAILSCALE_RPCS: Record<string, string[]> = {
   "/settings/tailscale": ["getTailscaleStatus"],
 };
-// Only a device that reports wireguard lists the WireGuard page.
 const WIREGUARD_RPCS: Record<string, string[]> = {
   "/settings/wireguard": ["getWireguardSettings", "getWireguardStatus"],
 };
