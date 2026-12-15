@@ -96,11 +96,6 @@ void jetkvm_control_set_default_wireguard_context(const jetkvm_wireguard_context
 {
     s_default_wireguard = context ? *context : (jetkvm_wireguard_context_t){0};
 }
-jetkvm_tailscale_only_context_t s_default_tailscale_only;
-void jetkvm_control_set_default_tailscale_only_context(const jetkvm_tailscale_only_context_t *context)
-{
-    s_default_tailscale_only = context ? *context : (jetkvm_tailscale_only_context_t){0};
-}
 void jetkvm_control_set_default_extra_hostnames_context(const jetkvm_extra_hostnames_context_t *context)
 {
     s_default_extra_hostnames = context ? *context : (jetkvm_extra_hostnames_context_t){0};
@@ -277,8 +272,8 @@ static const rpc_method_t s_rpc_methods[] = {
     { "getTailscaleConfig", rpc_get_tailscale_config },
     { "setTailscaleConfig", rpc_set_tailscale_config },
     { "logoutTailscale", rpc_logout_tailscale },
-    { "getTailscaleOnlyAccess", rpc_get_tailscale_only_access },
-    { "setTailscaleOnlyAccess", rpc_set_tailscale_only_access },
+    { "getLocalAccess", rpc_get_local_access },
+    { "setLocalAccess", rpc_set_local_access },
     { "getWireguardSettings", rpc_get_wireguard_settings },
     { "setWireguardSettings", rpc_set_wireguard_settings },
     { "getWireguardStatus", rpc_get_wireguard_status },

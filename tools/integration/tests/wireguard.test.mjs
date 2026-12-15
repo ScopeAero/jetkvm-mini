@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pageRpc } from '../../combined_load/runner/page.mjs';
 import { connect, until } from '../lib/mini.mjs';
+import { localAnswer } from '../lib/local_answer.mjs';
 import { tunnelHttp } from '../lib/tailscale.mjs';
 import { cleanState, importConfig, settings, skipWithoutServer, startServer, status, store, whenConnected } from '../lib/wireguard.mjs';
 
@@ -138,4 +139,54 @@ test('the Mini connects again after a restart of the server', { timeout: 420_000
   // The new server knows no session and not where the Mini is, so it waits
   // for the next handshake of the Mini.
   assert.equal(await until(() => tunnelHttp(vpn.address, 3000), answer => answer === 200, 300), 200);
+});
+
+test('turned off through WireGuard, local network access leaves the address in the VPN open and the Mini keeps WireGuard', { timeout: 240_000 }, async t => {
+  const mini = await connect();
+  let vpn = null;
+  let tunnel = null;
+  const openTunnel = async () => {
+    const page = await mini.page.context().browser().newPage({ ignoreHTTPSErrors: true });
+    const rpc = pageRpc(page);
+    await until(() => page.goto(`http://${vpn.address}/`, { waitUntil: 'domcontentloaded', timeout: 15_000 }), () => true, 60);
+    await until(() => rpc('getLocalAccess'), () => true, 60);
+    return { page, rpc };
+  };
+  t.after(async () => {
+    try {
+      if (vpn) {
+        await until(async () => {
+          if (await localAnswer(mini.url) === 200) return true;
+          await tunnel?.page.close().catch(() => undefined);
+          tunnel = await openTunnel();
+          await tunnel.rpc('setLocalAccess', { enabled: true });
+          return await localAnswer(mini.url) === 200;
+        }, Boolean, 120);
+      }
+      await tunnel?.page.close().catch(() => undefined);
+      await mini.open();
+      await cleanState(mini);
+    } finally {
+      await vpn?.close();
+      await mini.close();
+    }
+  });
+  if (skipWithoutServer(t)) return;
+  await cleanState(mini);
+  if ((await mini.rpc('getCloudState')).connected) {
+    t.skip('the Mini is registered with JetKVM Cloud, so WireGuard is not its last remote way');
+    return;
+  }
+  vpn = await startServer({ url: mini.url });
+  await importConfig(mini, vpn.conf);
+  await whenConnected(mini, 30);
+  tunnel = await openTunnel();
+  assert.deepEqual(await tunnel.rpc('setLocalAccess', { enabled: false }), { enabled: false, remoteSession: true });
+  assert.equal(await localAnswer(mini.url), null, 'the local address does not answer');
+  assert.equal(await tunnelHttp(vpn.address, 10_000), 200, 'the address in the VPN does');
+  const stored = await tunnel.rpc('getWireguardSettings');
+  await assert.rejects(tunnel.rpc('setWireguardSettings', { settings: { ...stored, enabled: false } }), /last remote way in/);
+  assert.equal(await tunnelHttp(vpn.address, 10_000), 200, 'the refused call left the tunnel as it was');
+  assert.deepEqual(await tunnel.rpc('setLocalAccess', { enabled: true }), { enabled: true, remoteSession: true });
+  assert.equal(await localAnswer(mini.url), 200);
 });

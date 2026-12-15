@@ -26,9 +26,9 @@ flags=(-std=gnu11 -g -fsanitize=address,undefined -DWIREGUARD_CRYPTO_REFC=1
 cc "${flags[@]}" -Dtcpip_input=ip_input \
   -I"$tests/lwip_host" -I"$tailscale_tests/lwip_host" -I"$lwip/lwip/src/include" \
   "$tests/test_wireguard_tunnel.c" "$tests/../wireguard_tunnel.c" "$tests/../wireguard_config.c" \
-  "$generated/route_hook.c" "$wg/wireguard.c" "$wg/wireguardif.c" "${library[@]}" \
+  "$root/components/jetkvm_tailscale/tunnel_input.c" "$generated/route_hook.c" "$wg/wireguard.c" "$wg/wireguardif.c" "${library[@]}" \
   "$lwip"/lwip/src/core/*.c "$lwip"/lwip/src/core/ipv4/*.c "$lwip"/lwip/src/core/ipv6/*.c \
-  -lm -Wl,--wrap=ip4_route_src_hook -o "$generated/tunnel"
+  -lm -Wl,--wrap=ip4_route_src_hook -Wl,--wrap=ip4_input -o "$generated/tunnel"
 "$generated/tunnel"
 
 python3 "$root/tools/keyboard_layouts/generate.py" --output "$generated/keyboard_layouts_table.h"

@@ -212,6 +212,15 @@ static void host_sends(size_t server, const char *source, const char *destinatio
     deliver();
 }
 
+static bool answered_on_lan(const char *destination)
+{
+    unsigned received = echoed;
+    struct pbuf *packet = udp_packet("192.168.1.20", HOST_PORT, destination, ECHO_PORT, "ping", 4);
+    if (lan.input(packet, &lan) != ERR_OK) pbuf_free(packet);
+    deliver();
+    return echoed == received + 1 && last_plain_destination == address("192.168.1.20");
+}
+
 static bool answered_through(size_t server, const char *host)
 {
     unsigned before = servers[server].packets, plain = plain_on_lan, received = echoed;
@@ -303,6 +312,9 @@ int main(void)
     assert(wireguard_tunnel_start(&config, on_datagram));
     assert(wireguard_tunnel_address(own) && !memcmp(own, (uint8_t[]){10, 8, 0, 5}, 4));
     assert(!has_session(0) && !has_session(1));
+    /* The web server trusts a connection to the address in the VPN, so the
+     * local network must not reach it, with or without a session. */
+    assert(answered_on_lan("192.168.1.10") && !answered_on_lan("10.8.0.5"));
     connect(0);
     connect(1);
     assert(has_session(0) && has_session(1));
@@ -314,6 +326,8 @@ int main(void)
     /* The narrower range decides between the peers. */
     assert(answered_through(1, "10.8.0.9"));
     assert(answered_through(0, "10.8.0.2"));
+
+    assert(answered_on_lan("192.168.1.10") && !answered_on_lan("10.8.0.5"));
 
     /* All else keeps its way: the device starts nothing into the VPN, and a
      * packet from a public address does not change the route to it. */

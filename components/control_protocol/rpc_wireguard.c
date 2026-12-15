@@ -156,8 +156,15 @@ bool rpc_set_wireguard_settings(const jetkvm_control_context_t *context, const c
     char error[JETKVM_WIREGUARD_ERROR_CAPACITY] = "";
     const char *refused = read_settings(rpc_param(params, "settings"), config);
     if (!refused && config->enabled) refused = wireguard_blocked_by_tailscale(context);
-    if (!refused && !s_default_wireguard.set_settings(config, error, s_default_wireguard.ctx))
-        refused = error;
+    if (!refused && !local_access_begin_removal(context, REMOTE_WAY_WIREGUARD, dispatch)) {
+        memset(config, 0, sizeof(*config));
+        cJSON_free(config);
+        return true;
+    }
+    if (!refused) {
+        if (!s_default_wireguard.set_settings(config, error, s_default_wireguard.ctx)) refused = error;
+        local_access_end_removal(REMOTE_WAY_WIREGUARD);
+    }
     memset(config, 0, sizeof(*config));
     cJSON_free(config);
     if (refused) return refuse(dispatch, refused);

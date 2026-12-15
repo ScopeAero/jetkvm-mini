@@ -460,6 +460,10 @@ static void saved_again(void)
     /* The page saves what it read, with masks in place of the keys. */
     cJSON_Delete(result("setWireguardSettings",
                         enabled(result("getWireguardSettings", NULL), true)));
+    cJSON *status = result("getWireguardStatus", NULL);
+    assert(tunnel.running && cJSON_IsFalse(cJSON_GetObjectItem(status, "up")) &&
+           !cJSON_GetArraySize(cJSON_GetObjectItem(status, "peers")));
+    cJSON_Delete(status);
     tunnel.starts = tunnel.stops = 0;
 }
 static void restarted_with_keys(void)

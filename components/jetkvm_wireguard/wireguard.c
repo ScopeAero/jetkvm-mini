@@ -190,8 +190,8 @@ static bool clock_is_set(void)
     return time(NULL) >= 1577836800; /* 2020-01-01, as wireguard_tai64n_now(). */
 }
 
-static void publish(const jetkvm_wireguard_config_t *active, const peer_state_t *peers,
-                    bool running, int64_t started_ms, int64_t now)
+static void publish(const jetkvm_wireguard_config_t *active, unsigned applied,
+                    const peer_state_t *peers, bool running, int64_t started_ms, int64_t now)
 {
     bool unanswered = false;
     uint16_t port = running ? wireguard_tunnel_port() : 0U;
@@ -200,6 +200,10 @@ static void publish(const jetkvm_wireguard_config_t *active, const peer_state_t 
         (void)wireguard_tunnel_peer(i, &tunnel[i]);
 
     xSemaphoreTake(s_mutex, portMAX_DELAY);
+    if (applied != atomic_load(&s_generation)) {
+        xSemaphoreGive(s_mutex);
+        return;
+    }
     s_status.up = running;
     s_status.listen_port = port;
     s_status.peer_count = running ? active->peer_count : 0U;
@@ -301,7 +305,7 @@ static void worker(void *arg)
             follow_endpoint(&peers[i], i, now);
         }
         wireguard_tunnel_periodic();
-        publish(active, peers, running, started_ms, now);
+        publish(active, applied, peers, running, started_ms, now);
     }
 }
 
@@ -369,6 +373,8 @@ static bool apply_settings(jetkvm_wireguard_config_t *next, char *error)
     s_config = *next;
     memcpy(s_public_key, public_key, sizeof(s_public_key));
     atomic_fetch_add(&s_generation, 1U);
+    /* Until the worker has the new settings, no peer counts as connected. */
+    memset(&s_status, 0, sizeof(s_status));
     return true;
 }
 

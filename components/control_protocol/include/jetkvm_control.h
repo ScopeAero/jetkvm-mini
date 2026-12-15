@@ -1298,23 +1298,16 @@ typedef struct {
     void *ctx;
 } jetkvm_tailscale_context_t;
 void jetkvm_control_set_default_tailscale_context(const jetkvm_tailscale_context_t *context);
-/* "Web interface through Tailscale only" (getTailscaleOnlyAccess,
- * setTailscaleOnlyAccess): the web server answers only on the device's
- * Tailscale address. set returns NULL, or why it did not store the value.
- * The dispatcher turns the setting on only for a session whose signaling
- * connection arrived through Tailscale
- * (jetkvm_control_context_t.session_through_tailscale), and only while
- * Tailscale is enabled and running with an address, so that a working
- * Tailscale path exists at that moment; any session may turn it off. While
- * it is on, the dispatcher refuses the Tailscale calls that can take the
- * device out of its tailnet: disabling Tailscale, a new auth key, another
- * control server and the logout. */
+/* Local network access (getLocalAccess, setLocalAccess). get: the stored
+ * setting. set: NULL, or why it did not store the value. cloud_connected: the
+ * device is adopted and its cloud connection is up. */
 typedef struct {
     bool (*get)(void *ctx);
     const char *(*set)(bool enabled, void *ctx);
+    bool (*cloud_connected)(void *ctx);
     void *ctx;
-} jetkvm_tailscale_only_context_t;
-void jetkvm_control_set_default_tailscale_only_context(const jetkvm_tailscale_only_context_t *context);
+} jetkvm_local_access_context_t;
+void jetkvm_control_set_default_local_access_context(const jetkvm_local_access_context_t *context);
 /* WireGuard as a VPN client (getWireguardSettings, setWireguardSettings,
  * getWireguardStatus, parseWireguardConfig). The JSON matches upstream
  * JetKVM. IPv4 only, with one address of the device in the VPN. */
@@ -1590,10 +1583,9 @@ typedef struct {
     /** Called for each known method that counts as activity
      *  (jetkvm_control_rpc_counts_as_activity); set for local sessions. */
     void (*note_local_activity)(void);
-    /** Per request: the signaling connection of the session arrived on the
-     *  device's Tailscale address. False for a cloud session, for a session
-     *  from the local network and for a call that has no session. */
-    bool session_through_tailscale;
+    /** Per request: a JetKVM Cloud session, or a session whose signaling
+     *  connection arrived on the device's address in a VPN. */
+    bool session_remote;
 } jetkvm_control_context_t;
 
 /** `context` supplies the providers the capability list is derived from;
