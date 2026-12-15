@@ -61,8 +61,6 @@ build_dir=$(mktemp -d "$out_dir/.build.XXXXXX")
 trap 'rm -rf -- "$build_dir"' EXIT
 
 echo ">> building the self-hosted cloud UI at /v/$cloud_version/"
-# An empty VITE_CLOUD_API overrides the hosted address of
-# .env.cloud-production, and the UI then calls the server that serves it.
 (cd "$ui_dir" && VITE_CLOUD_API='' VITE_CLOUD_ENABLE_VERSIONED_UI=true npm run build:prod -- \
     --base="/v/$cloud_version/" --outDir "$build_dir" --emptyOutDir)
 [[ -f "$build_dir/index.html" ]] || fail "the self-hosted cloud UI build wrote no index.html"

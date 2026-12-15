@@ -55,9 +55,11 @@ work_dir=$(cd "$work_dir" && pwd)
 cd "$repo_root"
 
 if [[ ${#versions[@]} -eq 0 ]]; then
-    mapfile -t versions < <(git tag -l 'release/*' \
-        | sed -n -E 's|^release/([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' \
-        | sort -V | sed -n "/^${first_version//./\\.}\$/,\$p")
+    while read -r version; do
+        printf '%s\n' "$first_version" "$version" | sort -C -V && versions+=("$version")
+    done < <(git tag -l 'release/*' | sed -n -E 's|^release/([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' | sort -V)
+    [[ ${#versions[@]} -gt 0 ]] \
+        || fail "no stable release/<version> tag from $first_version; fetch the release tags or name the versions"
 fi
 for version in "${versions[@]}"; do
     git rev-parse --quiet --verify "refs/tags/release/$version" >/dev/null \
@@ -97,8 +99,6 @@ for version in "${versions[@]}"; do
     if [[ "$force" != true ]] && verified "$archive"; then
         echo ">> $version: $out_dir/$archive matches its checksum; not building it again"
     else
-        # The tags do not contain tools/build_cloud_ui.sh, so this checkout's
-        # script builds the export of each tag.
         export_dir=$(mktemp -d "$work_dir/release-$version.XXXXXX")
         echo ">> $version: exporting release/$version to $export_dir"
         git archive "release/$version" | tar -x -C "$export_dir"
