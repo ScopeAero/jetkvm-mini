@@ -145,13 +145,11 @@ static bool lt_int_pending(void)
     return gpio_get_level(TC358743_INT) == 0;
 }
 
-/* Waits for an edge; true when one came. */
 static bool lt_int_wait(uint32_t timeout_ms)
 {
     return xSemaphoreTake(s_int_event, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
 }
 
-/* For the status log: level of the line and edges seen. */
 static int lt_int_level(void)
 {
     return gpio_get_level(TC358743_INT);
@@ -164,8 +162,8 @@ static uint32_t lt_int_edges(void)
 
 #else
 
-/* Without the interrupt line the pin is left alone and the driver learns of
- * events from the cause register, read at LT_INT_POLL_US intervals. */
+/* Without the interrupt line the driver learns of events from the cause
+ * register, read at LT_INT_POLL_US intervals. */
 static void lt_int_setup(void)
 {
 }

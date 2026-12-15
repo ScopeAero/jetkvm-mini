@@ -11,10 +11,7 @@
  *    through the p4_edid_control_* mailbox below.
  *  - p4_edid_control_process() must keep running on the capture-owner task,
  *    which rebuilds capture after an apply; setEDID only queues the command
- *    and answers without waiting for the hardware.
- *
- * There is no tests/ directory: every entry point programs real bridge/CSI
- * registers over I2C and cannot run on the host. */
+ *    and answers without waiting for the hardware. */
 
 #ifndef JETKVM_HDMI_BRIDGE_H
 #define JETKVM_HDMI_BRIDGE_H

@@ -1,5 +1,3 @@
-/* Shared between jetkvm_hdmi_bridge.c and the lt7911exs*.c files. */
-
 #ifndef LT7911EXS_INTERNAL_H
 #define LT7911EXS_INTERNAL_H
 
@@ -10,12 +8,9 @@
 #include "esp_err.h"
 #include "jetkvm_hdmi_bridge.h"
 
-/* The bridge API for a board with an LT7911EXS. jetkvm_hdmi_bridge.c calls
- * these from the tc_* entry points of the same name; the entry points that
- * are not here have nothing to do for this bridge, whose firmware sequences
- * its own receiver, PLL and CSI transmitter. */
-/* Once, when the bridge was found: adds its I2C device to ctx->i2c_bus and
- * sets up the interrupt line. */
+/* The tc_* entry points without a counterpart here have nothing to do for
+ * this bridge: its firmware sequences its own receiver, PLL and CSI
+ * transmitter. */
 void lt7911exs_attach(jetkvm_hdmi_bridge_t *ctx);
 void lt7911exs_hw_reset(jetkvm_hdmi_bridge_t *ctx);
 esp_err_t lt7911exs_probe_chip(jetkvm_hdmi_bridge_t *ctx);
@@ -34,10 +29,7 @@ bool lt7911exs_wait_event(jetkvm_hdmi_bridge_t *ctx, uint32_t timeout_ms);
 bool lt7911exs_take_events(jetkvm_hdmi_bridge_t *ctx);
 void lt7911exs_log_signal_status(jetkvm_hdmi_bridge_t *ctx);
 
-/* Raw transfers to the bridge, for the flash update. */
-/* One I2C write of data[0..len) (register offset first). */
 esp_err_t lt7911exs_raw_write(const uint8_t *data, size_t len);
-/* Writes the register offset, then reads len bytes. */
 esp_err_t lt7911exs_raw_read(uint8_t reg, uint8_t *data, size_t len);
 
 /* Access to the registers of bank E0, the only ones the driver touches

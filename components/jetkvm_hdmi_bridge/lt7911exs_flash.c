@@ -59,7 +59,6 @@ static esp_err_t wb(uint8_t reg, uint8_t value)
     return lt7911exs_raw_write(buffer, sizeof(buffer));
 }
 
-/* Writes reg/value pairs until the first error. */
 static esp_err_t wseq(const uint8_t *pairs, size_t count)
 {
     for (size_t i = 0; i < count; i += 2) {
@@ -99,7 +98,6 @@ static esp_err_t erase(uint32_t address, uint8_t opcode, uint32_t wait_ms)
     return ESP_OK;
 }
 
-/* Once before a run of read_flash() calls. */
 static esp_err_t read_flash_begin(void)
 {
     ESP_RETURN_ON_ERROR(host_access(), "lt7911exs", "host access");

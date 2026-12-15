@@ -131,7 +131,6 @@
  * uses. When this candidate cannot carry the input mode, or when the string
  * is empty, tc_try_candidates_held() uses its normal candidate order. */
 #define HDMI_DEBUG_FORCE_CANDIDATE  "yuv594_f20"
-/* The same for a board whose bridge is an LT7911EXS. */
 #define HDMI_LT7911EXS_CANDIDATE    "lt7911exs_yuv_2lane"
 #define HDMI_DEBUG_YUV_ONLY         1
 #define HDMI_DEBUG_USE_DRIVER_BACKUP 0

@@ -1,5 +1,3 @@
-/* LT7911EXS input handling for the USB-C (DisplayPort alt mode) variant. */
-
 #include "sdkconfig.h"
 
 #if CONFIG_JETKVM_HDMI_BRIDGE_LT7911EXS_INPUT_TYPEC

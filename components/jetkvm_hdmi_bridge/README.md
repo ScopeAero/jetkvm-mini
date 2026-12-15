@@ -47,6 +47,13 @@ The bridge uses the TC358743's pins: SDA GPIO2, SCL GPIO5 (100 kHz), `RESETN` GP
 | `lt7911exs_flash.c` | keeps the bridge's firmware at the built-in image (`firmware/`) |
 | `lt7911exs_regs.h` | registers the driver uses |
 
+To build for a board with the USB-C input, add its defaults file after `sdkconfig.defaults`:
+
+```sh
+idf.py -B build-lt7911exs-typec \
+  -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.lt7911exs-typec.defaults" build
+```
+
 While the bridge runs, the driver reads and writes bank E0 only. Opening the other register banks to the host (E0:EE) stops the bridge firmware for that time, and a source that gets no answer from it can give up on the port until it is restarted; the driver does that for a firmware update alone, and tells which image runs from the slot CRC the firmware publishes.
 
 The firmware keeps the causes of status changes pending in a register (receiver state, transmitter state, status flags, video, audio, HDR, firmware start) and holds its interrupt pin low while there are any. `CONFIG_JETKVM_HDMI_BRIDGE_LT7911EXS_INT` (on by default) makes the driver act on the line; the video task then looks at the signal at once when there was a change. The driver also reads the cause register at least every 200 ms, so a board that does not route the pin to GPIO33 works with the option off and only reacts up to 200 ms later.

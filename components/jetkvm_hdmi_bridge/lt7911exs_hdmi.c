@@ -1,5 +1,3 @@
-/* LT7911EXS input handling for the HDMI variant. */
-
 #include "sdkconfig.h"
 
 #if CONFIG_JETKVM_HDMI_BRIDGE_LT7911EXS_INPUT_HDMI

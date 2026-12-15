@@ -1,6 +1,5 @@
 # HDMI -> MIPI-CSI bridge driver: TC358743 or LT7911EXS, told apart at start
 # by the I2C address the bridge answers at.
-# No tests/: every entry point programs real bridge/CSI hardware over I2C.
 set(_jetkvm_bridge_embed_files)
 if(CONFIG_JETKVM_HDMI_BRIDGE_LT7911EXS_EMBED_FIRMWARE)
     # One image per input variant; the symbol name follows the file name.
