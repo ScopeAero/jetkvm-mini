@@ -238,7 +238,8 @@ export default function SettingsWireguardRoute() {
             ) : (
               <>
                 <TextAreaWithLabel
-                  id="wireguard-paste-text"
+                  data-testid="wireguard-paste-text"
+                  aria-label={m.wireguard_import_label()}
                   label={m.wireguard_import_label()}
                   rows={10}
                   className="font-mono text-xs"

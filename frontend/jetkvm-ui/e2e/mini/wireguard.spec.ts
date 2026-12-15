@@ -116,10 +116,10 @@ test.describe("WireGuard settings page (Mini)", () => {
     await openSettings(page);
     await page.getByTestId("wireguard-paste").click();
     const text = "[Interface]\nPrivateKey = not-a-key\nAddress = 10.8.0.5/24\n";
-    await page.locator("#wireguard-paste-text").fill(text);
+    await page.getByTestId("wireguard-paste-text").fill(text);
     await page.getByTestId("wireguard-connect").click();
     await expect(page.getByTestId("wireguard-error")).toContainText(/key/i);
-    await expect(page.locator("#wireguard-paste-text")).toHaveValue(text);
+    await expect(page.getByTestId("wireguard-paste-text")).toHaveValue(text);
     expect(await callJsonRpc(page, "getWireguardSettings")).toMatchObject(NO_CONFIG);
   });
 });
