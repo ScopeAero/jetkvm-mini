@@ -253,7 +253,6 @@ int main(void)
     assert(!stats.client.connected);
     assert(jetkvm_cloud_service_stop() == ESP_OK);
 
-    /* A session login is checked against the issuer saved at adoption. */
     fake_state_reset(true, "token-8", "cloud-client:user-8");
     fake_state_set_issuer("https://auth.example/application/o/jetkvm/");
     starts = fake_client_start_count();

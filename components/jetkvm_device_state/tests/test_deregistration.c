@@ -65,6 +65,9 @@ int main(void) {
     assert(jetkvm_device_state_cloud_snapshot(&current, &newer) == ESP_OK);
     assert(newer == generation && jetkvm_cloud_config_is_registered(&current));
     assert(notifications == before);
+    jetkvm_device_cloud_public_state_t shown;
+    assert(jetkvm_device_state_cloud_public_snapshot(&shown) == ESP_OK);
+    assert(shown.registered && shown.deregistering);
     assert(jetkvm_device_state_cloud_set_registration("token4", "aud:race", "") == ESP_ERR_INVALID_STATE);
     assert(jetkvm_device_state_cloud_set_urls(current.cloud_url, current.cloud_app_url, NULL) == ESP_ERR_INVALID_STATE);
     assert(jetkvm_device_state_cloud_reload() == ESP_ERR_INVALID_STATE);
@@ -74,9 +77,10 @@ int main(void) {
     assert(jetkvm_device_state_cloud_snapshot(&current, &newer) == ESP_OK);
     assert(newer != generation && !jetkvm_cloud_config_is_registered(&current));
     assert(current.oidc_issuer[0] == 0);
+    assert(jetkvm_device_state_cloud_public_snapshot(&shown) == ESP_OK);
+    assert(!shown.registered && !shown.deregistering);
     jetkvm_device_state_cloud_finish_deregistration();
     assert(notifications == before + 1);
-    // The cloud service restarts its session check on a change of issuer alone.
     assert(jetkvm_device_state_cloud_set_registration("token5", "aud:same", "") == ESP_OK);
     before = notifications;
     assert(jetkvm_device_state_cloud_set_registration("token5", "aud:same", "https://issuer.example") == ESP_OK);
