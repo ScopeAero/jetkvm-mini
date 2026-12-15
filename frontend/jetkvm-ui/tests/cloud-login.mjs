@@ -1,4 +1,3 @@
-// Which icon the cloud login button shows (src/cloudLogin.ts).
 // Run from frontend/jetkvm-ui with Node 22.21.1: node --test tests/cloud-login.mjs
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
