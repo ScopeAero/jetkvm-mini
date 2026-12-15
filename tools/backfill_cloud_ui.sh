@@ -24,7 +24,9 @@ usage: $0 [--out-dir <dir>] [--work-dir <dir>] [--force] [--upload] [<version>..
                     deleted after its build (default: <out-dir>/work)
   --force           Build a version again when its files in --out-dir
                     match their checksum
-  --upload          Attach the files of each version to its GitHub release
+  --upload          Attach the files of each version to its GitHub release,
+                    unless the release has them and its checksum matches
+                    its tarball
 EOF
 }
 
@@ -75,15 +77,21 @@ verified() {
 }
 
 attached() {
-    local names
-    names=$(gh release view "release/$1" --json assets --jq '.assets[].name')
-    grep -qxF "$2" <<<"$names" && grep -qxF "$2.sha256" <<<"$names"
+    local assets digest checksum_id checksum
+    assets=$(gh api "repos/{owner}/{repo}/releases/tags/release/$1" --jq '.assets[] | "\(.name) \(.id) \(.digest)"') \
+        || fail "cannot read the GitHub release release/$1"
+    digest=$(awk -v name="$2" '$1 == name { print $3 }' <<<"$assets")
+    checksum_id=$(awk -v name="$2.sha256" '$1 == name { print $2 }' <<<"$assets")
+    [[ -n "$digest" && -n "$checksum_id" ]] || return 1
+    checksum=$(gh api -H 'Accept: application/octet-stream' "repos/{owner}/{repo}/releases/assets/$checksum_id") \
+        || fail "cannot download $2.sha256 from release/$1"
+    [[ "sha256:${checksum%% *}" == "$digest" ]]
 }
 
 for version in "${versions[@]}"; do
     archive="jetkvm-cloud-ui-$version-mini.tar.gz"
     if [[ "$upload" == true && "$force" != true ]] && attached "$version" "$archive"; then
-        echo ">> $version: release/$version already has $archive and its checksum"
+        echo ">> $version: release/$version has $archive and a checksum that matches it"
         continue
     fi
     if [[ "$force" != true ]] && verified "$archive"; then
