@@ -420,6 +420,15 @@ bool rpc_set_tailscale_config(const jetkvm_control_context_t *, const cJSON *, r
 bool rpc_logout_tailscale(const jetkvm_control_context_t *, const cJSON *, rpc_dispatch_result_t *);
 bool rpc_get_tailscale_control_url(const jetkvm_control_context_t *, const cJSON *, rpc_dispatch_result_t *);
 bool rpc_set_tailscale_control_url(const jetkvm_control_context_t *, const cJSON *, rpc_dispatch_result_t *);
+extern jetkvm_wireguard_context_t s_default_wireguard;
+bool rpc_get_wireguard_settings(const jetkvm_control_context_t *, const cJSON *, rpc_dispatch_result_t *);
+bool rpc_set_wireguard_settings(const jetkvm_control_context_t *, const cJSON *, rpc_dispatch_result_t *);
+bool rpc_get_wireguard_status(const jetkvm_control_context_t *, const cJSON *, rpc_dispatch_result_t *);
+bool rpc_parse_wireguard_config(const jetkvm_control_context_t *, const cJSON *, rpc_dispatch_result_t *);
+/* NULL when WireGuard may be turned on beside the stored Tailscale settings,
+ * or the reverse: the two do not run at the same time. */
+const char *wireguard_blocked_by_tailscale(const jetkvm_control_context_t *);
+const char *tailscale_blocked_by_wireguard(void);
 extern jetkvm_tailscale_only_context_t s_default_tailscale_only;
 bool rpc_get_tailscale_only_access(const jetkvm_control_context_t *, const cJSON *, rpc_dispatch_result_t *);
 bool rpc_set_tailscale_only_access(const jetkvm_control_context_t *, const cJSON *, rpc_dispatch_result_t *);

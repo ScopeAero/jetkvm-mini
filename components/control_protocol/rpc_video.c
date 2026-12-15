@@ -63,7 +63,9 @@ static bool add_capability(cJSON *list, bool present, const char *name)
  * getDisplayScheduleTimezones), so the UI shows those settings.
  * "tailscale_only": the web server can answer on the Tailscale address only
  * (getTailscaleOnlyAccess, setTailscaleOnlyAccess), so the Tailscale page
- * shows that setting. */
+ * shows that setting.
+ * "wireguard": the device can join a WireGuard VPN, so the UI shows the
+ * WireGuard page. */
 static cJSON *device_capabilities_json(const jetkvm_control_context_t *context)
 {
     cJSON *result = cJSON_CreateArray();
@@ -99,7 +101,8 @@ static cJSON *device_capabilities_json(const jetkvm_control_context_t *context)
                                     s_default_local_display.schedule_timezone,
                         "display_schedule") ||
         !add_capability(result, s_default_tailscale_only.get && s_default_tailscale_only.set,
-                        "tailscale_only")) {
+                        "tailscale_only") ||
+        !add_capability(result, s_default_wireguard.get_settings != NULL, "wireguard")) {
         cJSON_Delete(result);
         return NULL;
     }

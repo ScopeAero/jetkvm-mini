@@ -53,6 +53,7 @@
 #include "jetkvm_memory_policy.h"
 #include "jetkvm_mqtt.h"
 #include "jetkvm_tailscale.h"
+#include "jetkvm_wireguard.h"
 #include "jetkvm_oidc.h"
 #include "jetkvm_ota.h"
 #include "jetkvm_settings.h"
@@ -1448,6 +1449,15 @@ void app_main(void)
         jetkvm_control_set_default_tailscale_context(&s_tailscale_context);
     } else {
         ESP_LOGW(TAG, "Tailscale unavailable: %s", esp_err_to_name(ret));
+    }
+    ret = jetkvm_wireguard_init();
+    if (ret == ESP_OK) {
+        jetkvm_wireguard_context_t wireguard;
+        jetkvm_wireguard_fill_control_context(&wireguard);
+        jetkvm_control_set_default_wireguard_context(&wireguard);
+        webrtc_transport_set_tunnel_address(jetkvm_wireguard_address);
+    } else {
+        ESP_LOGW(TAG, "WireGuard unavailable: %s", esp_err_to_name(ret));
     }
     /* Also when Tailscale did not start: a stored "Web interface through
      * Tailscale only" must stay readable, and the screen's entry must be

@@ -1,0 +1,5 @@
+#pragma once
+#include "../../../jetkvm_tailscale/tests/lwip_host/lwipopts.h"
+/* As ESP-IDF sets them for the device. */
+#define LWIP_HOOK_FILENAME "route_hook.h"
+#define LWIP_HOOK_IP4_ROUTE_SRC ip4_route_src_hook

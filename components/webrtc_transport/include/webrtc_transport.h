@@ -733,6 +733,13 @@ void webrtc_transport_set_cloud_link_source(
     bool (*source)(webrtc_transport_cloud_link_t *link));
 
 /**
+ * `address` gives the device's address in its VPN, or false without one. A
+ * session whose signaling socket is on that address has all of its traffic in
+ * the VPN. Register it before webrtc_transport_start().
+ */
+void webrtc_transport_set_tunnel_address(bool (*address)(uint8_t ipv4[4]));
+
+/**
  * `listener` gets the port of the HTTPS listener each time the TLS setting
  * was applied: 0 when no HTTPS listener runs (TLS disabled, or its start
  * failed). It runs on the TLS service worker. Register it before

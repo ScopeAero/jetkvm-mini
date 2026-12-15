@@ -134,6 +134,8 @@ bool rpc_set_tailscale_config(const jetkvm_control_context_t *context, const cJS
     /* Enabling without a key changes nothing for a device that is in its
      * tailnet; a key enrolls it again, possibly into another tailnet. */
     if ((!cJSON_IsTrue(enabled) || key) && refused_while_only_access(dispatch)) return true;
+    const char *blocked = cJSON_IsTrue(enabled) ? tailscale_blocked_by_wireguard() : NULL;
+    if (blocked) return set_invalid_hid_params(dispatch, blocked);
     config.enabled = cJSON_IsTrue(enabled);
     return update(ts, &config, dispatch);
 }

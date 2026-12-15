@@ -427,6 +427,19 @@ esp_err_t webrtc_transport_websocket_session_create(uint32_t access_epoch, uint3
     return err;
 }
 
+static bool (*s_tunnel_address)(uint8_t ipv4[4]);
+
+void webrtc_transport_set_tunnel_address(bool (*address)(uint8_t ipv4[4]))
+{
+    s_tunnel_address = address;
+}
+
+bool webrtc_transport_is_tunnel_address(const uint8_t ipv4[4])
+{
+    uint8_t tunnel[4];
+    return s_tunnel_address && s_tunnel_address(tunnel) && memcmp(tunnel, ipv4, 4) == 0;
+}
+
 void webrtc_transport_session_set_through_tailscale(uint32_t session_id, bool through_tailscale)
 {
     transport_ctx_t *ctx = webrtc_transport_context();

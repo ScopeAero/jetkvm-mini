@@ -422,6 +422,9 @@ static esp_err_t receive_signal(websocket_client_t *client, const uint8_t *wire,
                 client->session_id, jetkvm_access_socket_through_tailscale(client->fd));
             webrtc_http_candidate_policy_begin(&client->candidates, client->session_id,
                 have_peer ? &peer : NULL, have_device ? &device : NULL);
+            if (have_device && webrtc_transport_is_tunnel_address(device.octet)) {
+                webrtc_http_candidate_policy_use_tunnel(&client->candidates, &device);
+            }
             char *sdp = jetkvm_memory_policy_control_alloc(JETKVM_CLOUD_SIGNAL_MAX_SDP_SIZE + 1U);
             if (!sdp) {
                 err = ESP_ERR_NO_MEM;

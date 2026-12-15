@@ -254,6 +254,9 @@ static esp_err_t session_handler(httpd_req_t *req)
     webrtc_http_candidate_policy_begin(
         candidate_policy(req), session_id, have_peer ? &peer : NULL,
         have_device ? &device : NULL);
+    if (have_device && webrtc_transport_is_tunnel_address(device.octet)) {
+        webrtc_http_candidate_policy_use_tunnel(candidate_policy(req), &device);
+    }
     cJSON *root = cJSON_CreateObject();
     if (!root) {
         webrtc_transport_session_close(session_id);
