@@ -1,0 +1,5 @@
+# Boards that carry an LT7911EXS with a USB-C (DP alt mode) input. A board
+# with an HDMI input needs no extra defaults. Add after sdkconfig.defaults:
+#   idf.py -B build-lt7911exs-typec \
+#     -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.lt7911exs-typec.defaults" build
+CONFIG_JETKVM_HDMI_BRIDGE_LT7911EXS_INPUT_TYPEC=y
