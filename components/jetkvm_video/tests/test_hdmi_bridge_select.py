@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Run the production bridge reset against a model of each board."""
-
 from pathlib import Path
 import subprocess
 import tempfile
@@ -133,8 +131,6 @@ int main(void)
     tc_hw_reset(&ctx);
     assert(tc_bridge_is_lt7911exs() && resets == 1 && attaches == 1 && input_resets == 1);
 
-    /* With no answer the bridge stays unknown, and the next reset looks
-     * again. */
     power_on(BOARD_EMPTY, false);
     tc_hw_reset(&ctx);
     tc_hw_reset(&ctx);

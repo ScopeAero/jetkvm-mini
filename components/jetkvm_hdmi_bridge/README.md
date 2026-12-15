@@ -47,10 +47,10 @@ The bridge uses the TC358743's pins: SDA GPIO2, SCL GPIO5 (100 kHz), `RESETN` GP
 | `lt7911exs_flash.c` | keeps the bridge's firmware at the built-in image (`firmware/`) |
 | `lt7911exs_regs.h` | registers the driver uses |
 
-To build for a board with the USB-C input, add its defaults file after `sdkconfig.defaults`:
+To build for a board with the USB-C input, add its defaults file after `sdkconfig.defaults`. The build needs its own `sdkconfig`, because the defaults do not change a configuration that exists:
 
 ```sh
-idf.py -B build-lt7911exs-typec \
+idf.py -B build-lt7911exs-typec -DSDKCONFIG=build-lt7911exs-typec/sdkconfig \
   -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.lt7911exs-typec.defaults" build
 ```
 
