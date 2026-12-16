@@ -14,20 +14,25 @@ const conf = (endpoint, rest = '') => `[Interface]\nPrivateKey = ${PRIVATE_KEY}\
 
 async function session(t) {
   const mini = await connect();
+  const undo = [];
   t.after(async () => {
-    try {
-      await cleanState(mini);
-    } finally {
-      await mini.close();
+    let failure;
+    for (const step of [...undo.reverse(), () => mini.open(), () => cleanState(mini), () => mini.close()]) {
+      try {
+        await step();
+      } catch (error) {
+        failure ??= error;
+      }
     }
+    if (failure) throw failure;
   });
   await cleanState(mini);
-  return mini;
+  return { mini, later: step => undo.push(step) };
 }
 
-async function server(t, mini) {
+async function server(later, mini) {
   const started = await startServer({ url: mini.url });
-  t.after(() => started.close());
+  later(() => started.close());
   return started;
 }
 
@@ -39,7 +44,7 @@ async function restart(mini) {
 }
 
 test('the Mini refuses settings that cannot work and keeps the stored ones, and gives no key out', { timeout: 90_000 }, async t => {
-  const mini = await session(t);
+  const { mini } = await session(t);
   assert.ok((await mini.rpc('getDeviceCapabilities')).includes('wireguard'));
   await importConfig(mini, conf('192.0.2.1:51820'));
   const stored = await settings(mini);
@@ -56,7 +61,7 @@ test('the Mini refuses settings that cannot work and keeps the stored ones, and 
 });
 
 test('a server that does not answer and a name that does not resolve show in the status', { timeout: 120_000 }, async t => {
-  const mini = await session(t);
+  const { mini } = await session(t);
   await importConfig(mini, conf('192.0.2.1:51820'));
   const silent = await until(() => status(mini), now => now.peers[0]?.unanswered, 40);
   assert.equal(silent.up, true);
@@ -67,7 +72,7 @@ test('a server that does not answer and a name that does not resolve show in the
 });
 
 test('Tailscale and WireGuard are not on at the same time', { timeout: 60_000 }, async t => {
-  const mini = await session(t);
+  const { mini } = await session(t);
   assert.equal((await mini.rpc('getTailscaleConfig')).enabled, false, 'the bench starts with Tailscale off');
   await importConfig(mini, conf('192.0.2.1:51820'));
   await assert.rejects(mini.rpc('setTailscaleConfig', { enabled: true }), /WireGuard/);
@@ -75,16 +80,16 @@ test('Tailscale and WireGuard are not on at the same time', { timeout: 60_000 },
 });
 
 test('a browser in the VPN gets the page, the calls and the video through the tunnel only', { timeout: 180_000 }, async t => {
-  const mini = await session(t);
+  const { mini, later } = await session(t);
   if (skipWithoutServer(t)) return;
-  const vpn = await server(t, mini);
+  const vpn = await server(later, mini);
   await importConfig(mini, vpn.conf);
   await whenConnected(mini, 30);
   assert.equal(await tunnelHttp(vpn.address, 10_000), 200);
   assert.equal(await mini.http('/device/status'), 200);
 
   const page = await mini.page.context().browser().newPage({ ignoreHTTPSErrors: true });
-  t.after(() => page.close());
+  later(() => page.close());
   const rpc = pageRpc(page);
   await page.goto(`${new URL(mini.url).protocol}//${vpn.address}/`, { waitUntil: 'domcontentloaded' });
   await until(() => rpc('getDeviceID'), Boolean, 60);
@@ -105,9 +110,9 @@ test('a browser in the VPN gets the page, the calls and the video through the tu
 });
 
 test('the tunnel comes back after a restart of the Mini and closes when WireGuard is turned off', { timeout: 300_000 }, async t => {
-  const mini = await session(t);
+  const { mini, later } = await session(t);
   if (skipWithoutServer(t)) return;
-  const vpn = await server(t, mini);
+  const vpn = await server(later, mini);
   await importConfig(mini, vpn.conf);
   await whenConnected(mini, 30);
   const stored = await settings(mini);
@@ -126,9 +131,9 @@ test('the tunnel comes back after a restart of the Mini and closes when WireGuar
 });
 
 test('the Mini connects again after a restart of the server', { timeout: 420_000 }, async t => {
-  const mini = await session(t);
+  const { mini, later } = await session(t);
   if (skipWithoutServer(t)) return;
-  const vpn = await server(t, mini);
+  const vpn = await server(later, mini);
   await importConfig(mini, vpn.conf);
   await whenConnected(mini, 30);
   await vpn.stop();

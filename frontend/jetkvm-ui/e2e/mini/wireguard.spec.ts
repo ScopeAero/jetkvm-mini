@@ -89,9 +89,12 @@ test.describe("WireGuard settings page (Mini)", () => {
 
     await test.step("the switch turns it off and on with the stored keys", async () => {
       await openSettings(page);
-      await page.getByTestId("wireguard-enabled").setChecked(false);
+      const enabled = page.getByTestId("wireguard-enabled");
+      await enabled.click();
+      await expect(enabled).not.toBeChecked();
       await expect(page.getByTestId("wireguard-peer-status")).toHaveCount(0);
-      await page.getByTestId("wireguard-enabled").setChecked(true);
+      await enabled.click();
+      await expect(enabled).toBeChecked();
       await expect(page.getByTestId("wireguard-peer-status")).toHaveText("Connected", {
         timeout: 30_000,
       });

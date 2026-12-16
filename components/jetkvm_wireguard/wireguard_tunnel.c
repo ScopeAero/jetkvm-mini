@@ -197,11 +197,13 @@ void wireguard_tunnel_stop(void)
     struct netif *netif = s_netif;
     if (!netif) return;
     atomic_store(&s_address, 0U);
-    /* Also removes the socket and erases the keys. */
-    wireguardif_shutdown(netif);
+    /* netif_remove() resets the TCP connections on the address through this
+     * interface, which needs its WireGuard device until then. */
     netif_set_link_down(netif);
     netif_set_down(netif);
     netif_remove(netif);
+    /* Also removes the socket and erases the keys. */
+    wireguardif_shutdown(netif);
     s_netif = NULL;
     free(netif);
 }

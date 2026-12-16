@@ -7,7 +7,9 @@
 #include "lwip/init.h"
 #include "lwip/ip.h"
 #include "lwip/prot/ip4.h"
+#include "lwip/prot/tcp.h"
 #include "lwip/prot/udp.h"
+#include "lwip/tcp.h"
 #include "lwip/udp.h"
 #include "wireguard_config.h"
 #include "wireguard_tunnel.h"
@@ -350,7 +352,16 @@ int main(void)
 
     connect(0);
     assert(answered_through(0, "10.8.0.2"));
+    ip_addr_t device_address = IPADDR4_INIT(address("10.8.0.5")), host = IPADDR4_INIT(address("10.8.0.2"));
+    struct tcp_pcb *call = tcp_new();
+    assert(call && tcp_bind(call, &device_address, 0) == ERR_OK &&
+           tcp_connect(call, &host, 80, NULL) == ERR_OK);
+    deliver();
+    unsigned before_stop = servers[0].packets;
     wireguard_tunnel_stop();
+    deliver();
+    const struct tcp_hdr *reset = (const void *)(servers[0].last + IP_HLEN);
+    assert(servers[0].packets == before_stop + 1 && (TCPH_FLAGS(reset) & TCP_RST));
     wireguard_tunnel_stop();
     assert(!wireguard_tunnel_address(own) && !wireguard_tunnel_peer(0, &state));
     assert(device_sends_to_lan(socket, "10.8.0.2"));
